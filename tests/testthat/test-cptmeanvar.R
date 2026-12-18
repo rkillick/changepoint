@@ -334,3 +334,26 @@ for(d in 1:length(data)){
     }
   }
 }
+
+# logLik with zero variance segments (issue #78)
+test_that("logLik is finite when a segment has zero variance", {
+  # whole numbers, so that the variance of the second segment is exactly 0
+  seg1 <- c(3, -2, 5, 1, -4, 2, 6, -1, 4, -3)
+
+  # zero variance is replaced by 1e-11, as in the C code
+  x <- c(seg1, rep(5, 10))
+  expected <- 20 * (log(2 * pi) + 1) +
+    10 * log(mean((seg1 - mean(seg1))^2)) + 10 * log(1e-11)
+  out <- cpt.meanvar(x, method = "PELT", penalty = "Manual", pen.value = 10)
+  expect_equal(cpts(out), 10)
+  expect_equivalent(logLik(out), c(expected, expected + 10))
+
+  # for a change in variance the sum of squares is replaced
+  x <- c(seg1, rep(0, 10))
+  expected <- 20 * (log(2 * pi) + 1) +
+    10 * log(mean(seg1^2)) + 10 * log(1e-11 / 10)
+  out <- cpt.var(x, know.mean = TRUE, mu = 0, method = "PELT",
+                 penalty = "Manual", pen.value = 10)
+  expect_equal(cpts(out), 10)
+  expect_equivalent(logLik(out), c(expected, expected + 10))
+})

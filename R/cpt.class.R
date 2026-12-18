@@ -847,7 +847,9 @@ setClass("cpt",slots=list(data.set="ts", cpttype="character", method="character"
 		        cpts=c(0,object@cpts)
         		n=length(data.set(object))
 		        seglen=seg.len(object)
-		        sigmas=(rss[cpts[-1]+1]-rss[cpts[-length(cpts)]+1])/seglen
+		        segrss=rss[cpts[-1]+1]-rss[cpts[-length(cpts)]+1]
+		        segrss[segrss<=0]=0.00000000001 # zero variance segments, same as the C code
+		        sigmas=segrss/seglen
         		like=n*log(2*pi)+sum(seglen*log(sigmas))+n
 				if(pen.type(object)=="MBIC"){
 				  like=c(like, like+(nseg(object)-2)*pen.value(object)+sum(log(seglen)))
@@ -862,6 +864,7 @@ setClass("cpt",slots=list(data.set="ts", cpttype="character", method="character"
 			  cpts=c(0,object@cpts)
 			  seglen=seg.len(object)
 			  sigmas=param.est(object)$variance
+			  sigmas[sigmas<=0]=0.00000000001 # zero variance segments, same as the C code
 			  like=n*log(2*pi)+sum(seglen*log(sigmas))+n
 				if(pen.type(object)=="MBIC"){
 				  like=c(like,like+(nseg(object)-2)*pen.value(object)+sum(log(seglen)))
